@@ -10,7 +10,7 @@ struct ArbitraryVachInput {
 	sign: bool,
 	compress: u8,
 	compression_algo: u8,
-	compression_level: i32,
+	compression_level: u32,
 }
 
 // Include 5 negative levels to test for Zstd, representing the ultra-fast modes
@@ -32,9 +32,9 @@ fn arbitrary_vach_input_to_leaf(
 		.compression_algo(match input.compression_algo % 3 {
 			0 => CompressionAlgorithm::LZ4,
 			1 => CompressionAlgorithm::Zstd(CompressionLevel::from_level(
-				(input.compression_level % ZSTD_MOD) + CompressionLevel::MIN_LEVEL,
+				(input.compression_level as i32 % ZSTD_MOD) + CompressionLevel::MIN_LEVEL,
 			)),
-			2 => CompressionAlgorithm::Brotli(((input.compression_level % 11) + 1).unsigned_abs()),
+			2 => CompressionAlgorithm::Brotli((input.compression_level % 11) + 1),
 			_ => unreachable!(),
 		})
 }

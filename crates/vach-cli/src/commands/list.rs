@@ -55,8 +55,8 @@ impl CommandTrait for Subcommand {
 					"LZ4"
 				} else if entry.flags.contains(Flags::BROTLI_COMPRESSED) {
 					"Brotli"
-				} else if entry.flags.contains(Flags::SNAPPY_COMPRESSED) {
-					"Snappy"
+				} else if entry.flags.contains(Flags::ZSTD_COMPRESSED) {
+					"Zstd"
 				} else {
 					"None"
 				};
@@ -71,7 +71,9 @@ impl CommandTrait for Subcommand {
 			.collect();
 
 		let mut table = Table::new(table_entries);
-		table.with(Style::rounded()).with(Modify::list(Columns::new(..1), Alignment::left()));
+		table
+			.with(Style::rounded())
+			.with(Modify::list(Columns::new(..1), Alignment::left()));
 
 		println!("{}", table);
 

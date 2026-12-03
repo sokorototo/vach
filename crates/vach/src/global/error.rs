@@ -20,13 +20,17 @@ pub enum InternalError {
 	#[error("[VachError::IOError] {0}")]
 	IOError(#[from] io::Error),
 	/// invalid MAGIC sequence in the given source, hinting at corruption or possible incompatibility with the given source
-	#[error("[VachError::ValidationError] Invalid magic found in Header, possible incompatibility with given source. Magic found {0:?}")]
+	#[error(
+		"[VachError::ValidationError] Invalid magic found in Header, possible incompatibility with given source. Magic found {0:?}"
+	)]
 	MalformedArchiveSource([u8; crate::MAGIC_LENGTH]),
 	/// the resource was not found
 	#[error("[VachError::MissingResourceError] Resource not found: {0}")]
 	MissingResourceError(String),
 	/// two leaves found with the same ID, each leaf should have a unique ID
-	#[error("[VachError::LeafAppendError] A leaf with the ID: {0} already exists. Consider changing the ID to prevent collisions")]
+	#[error(
+		"[VachError::LeafAppendError] A leaf with the ID: {0} already exists. Consider changing the ID to prevent collisions"
+	)]
 	DuplicateLeafID(String),
 	/// no `Keypair` is provided and an encrypted [Leaf](crate::builder::Leaf) is encountered
 	#[error("[VachError::NoKeypairError] Unable to continue with cryptographic operation, as no keypair was supplied")]

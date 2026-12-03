@@ -118,7 +118,11 @@ pub extern "C" fn archive_get_entries(
 		None => return errors::report(error_p, errors::E_PARAMETER_IS_NULL),
 	};
 
-	let paths = archive.entries().keys().map(|k| ffi::CString::new(k.as_bytes()).unwrap().into_raw()).collect::<Vec<_>>();
+	let paths = archive
+		.entries()
+		.keys()
+		.map(|k| ffi::CString::new(k.as_bytes()).unwrap().into_raw())
+		.collect::<Vec<_>>();
 	let list = paths.into_boxed_slice();
 
 	let entries = v_entries {

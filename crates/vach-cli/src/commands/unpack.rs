@@ -79,7 +79,9 @@ impl CommandTrait for Subcommand {
 		let archive = match archive {
 			Ok(archive) => archive,
 			Err(err) => match err {
-				InternalError::NoKeypairError => anyhow::bail!("Please provide a public key or a keypair for use in decryption or signature verification"),
+				InternalError::NoKeypairError => anyhow::bail!(
+					"Please provide a public key or a keypair for use in decryption or signature verification"
+				),
 				InternalError::MalformedArchiveSource(_) => anyhow::bail!("Unable to validate the archive: {}", err),
 				err => anyhow::bail!("Encountered an error: {}", err),
 			},
@@ -110,7 +112,9 @@ fn extract_archive<T: Read + Seek + Send + Sync>(
 		ProgressStyle::default_bar()
 			.template(super::PROGRESS_BAR_STYLE)?
 			.progress_chars("█░-")
-			.tick_chars("⢀ ⡀ ⠄ ⢂ ⡂ ⠅ ⢃ ⡃ ⠍ ⢋ ⡋ ⠍⠁⢋⠁⡋⠁⠍⠉⠋⠉⠋⠉⠉⠙⠉⠙⠉⠩⠈⢙⠈⡙⢈⠩⡀⢙⠄⡙⢂⠩⡂⢘⠅⡘⢃⠨⡃⢐⠍⡐⢋⠠⡋⢀⠍⡁⢋⠁⡋⠁⠍⠉⠋⠉⠋⠉⠉⠙⠉⠙⠉⠩⠈⢙⠈⡙⠈⠩ ⢙ ⡙ ⠩ ⢘ ⡘ ⠨ ⢐ ⡐ ⠠ ⢀ ⡀"),
+			.tick_chars(
+				"⢀ ⡀ ⠄ ⢂ ⡂ ⠅ ⢃ ⡃ ⠍ ⢋ ⡋ ⠍⠁⢋⠁⡋⠁⠍⠉⠋⠉⠋⠉⠉⠙⠉⠙⠉⠩⠈⢙⠈⡙⢈⠩⡀⢙⠄⡙⢂⠩⡂⢘⠅⡘⢃⠨⡃⢐⠍⡐⢋⠠⡋⢀⠍⡁⢋⠁⡋⠁⠍⠉⠋⠉⠋⠉⠉⠙⠉⠙⠉⠩⠈⢙⠈⡙⠈⠩ ⢙ ⡙ ⠩ ⢘ ⡘ ⠨ ⢐ ⡐ ⠠ ⢀ ⡀",
+			),
 	);
 
 	// Extract all entries in parallel
@@ -178,7 +182,11 @@ fn extract_archive<T: Read + Seek + Send + Sync>(
 
 	// Finished extracting
 	pbar.finish();
-	println!("Extracted {} files in {}s", archive.entries().len(), time.elapsed().as_secs_f64());
+	println!(
+		"Extracted {} files in {}s",
+		archive.entries().len(),
+		time.elapsed().as_secs_f64()
+	);
 
 	Ok(())
 }

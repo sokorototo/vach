@@ -36,7 +36,8 @@ impl Encryptor {
 	) -> InternalResult<(Vec<u8>, [u8; crate::NONCE_LENGTH])> {
 		let mut nonce = [0u8; crate::NONCE_LENGTH];
 		getrandom::fill(&mut nonce).map_err(|_| InternalError::CryptoError(aes_gcm::Error))?;
-		let nonce = aes_gcm::Nonce::try_from(nonce.as_slice()).map_err(|_| InternalError::CryptoError(aes_gcm::Error))?;
+		let nonce =
+			aes_gcm::Nonce::try_from(nonce.as_slice()).map_err(|_| InternalError::CryptoError(aes_gcm::Error))?;
 
 		let ciphertext = self.cipher.encrypt(&nonce, data)?;
 		Ok((ciphertext, *nonce.as_array().unwrap()))
@@ -47,7 +48,8 @@ impl Encryptor {
 		data: &[u8],
 		nonce: &[u8; crate::NONCE_LENGTH],
 	) -> InternalResult<Vec<u8>> {
-		let nonce = aes_gcm::Nonce::try_from(nonce.as_slice()).map_err(|_| InternalError::CryptoError(aes_gcm::Error))?;
+		let nonce =
+			aes_gcm::Nonce::try_from(nonce.as_slice()).map_err(|_| InternalError::CryptoError(aes_gcm::Error))?;
 		Ok(self.cipher.decrypt(&nonce, data)?)
 	}
 }

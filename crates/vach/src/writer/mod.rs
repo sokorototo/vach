@@ -60,7 +60,10 @@ where
 	R: Read + Sync + Send,
 {
 	let mut config = config.unwrap_or_default();
-	let mut target = WriteCounter { bytes: 0, inner: target };
+	let mut target = WriteCounter {
+		bytes: 0,
+		inner: target,
+	};
 
 	// find duplicates
 	let mut set = std::collections::HashSet::with_capacity(leaves.len());
@@ -79,7 +82,10 @@ where
 			#[cfg(not(feature = "crypto"))]
 			let sign = false;
 
-			leaves.iter().map(|leaf| leaf.calculate_entry_bytes(sign)).sum::<usize>()
+			leaves
+				.iter()
+				.map(|leaf| leaf.calculate_entry_bytes(sign))
+				.sum::<usize>()
 		}
 	} as u64;
 
@@ -176,7 +182,9 @@ where
 
 			// Process IO by waiting for each result instead of busy-polling the channel.
 			for _ in 0..count {
-				let result = rx.recv().map_err(|_| InternalError::OtherError("worker channel disconnected".into()))?;
+				let result = rx
+					.recv()
+					.map_err(|_| InternalError::OtherError("worker channel disconnected".into()))?;
 				write(result)?;
 			}
 
@@ -184,7 +192,10 @@ where
 		})?;
 	} else {
 		// processed all on the main thread baby!
-		leaves.iter_mut().map(|l| leaf::process_leaf(l, &config, encryptor.as_ref())).try_for_each(write)?;
+		leaves
+			.iter_mut()
+			.map(|l| leaf::process_leaf(l, &config, encryptor.as_ref()))
+			.try_for_each(write)?;
 	};
 
 	// write UPDATED REGISTRY

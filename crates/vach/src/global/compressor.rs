@@ -8,7 +8,9 @@ use crate::prelude::Flags;
 
 use brotli;
 use lz4_flex as lz4;
-use snap;
+use structured_zstd;
+
+pub use structured_zstd::encoding::CompressionLevel;
 
 #[derive(Debug)]
 /// Exported utility compressor used by `vach`
@@ -37,19 +39,23 @@ impl<T: Read> Compressor<T> {
 
 				Ok(())
 			},
-			CompressionAlgorithm::Snappy => {
-				let mut compressor = snap::read::FrameEncoder::new(&mut self.data);
+			CompressionAlgorithm::Zstd(level) => {
+				let mut compressor = structured_zstd::encoding::StreamingEncoder::new(output, level);
+				io::copy(&mut self.data, &mut compressor)?;
+				compressor.finish()?;
+
+				Ok(())
+			},
+			CompressionAlgorithm::Brotli(level) if level < 12 && level > 0 => {
+				let mut compressor = brotli::CompressorReader::new(&mut self.data, 4096, level, 21u32);
 				io::copy(&mut compressor, output)?;
 
 				Ok(())
 			},
-			CompressionAlgorithm::Brotli(quality) if quality < 12 && quality > 0 => {
-				let mut compressor = brotli::CompressorReader::new(&mut self.data, 4096, quality, 21u32);
-				io::copy(&mut compressor, output)?;
 
-				Ok(())
-			},
-			CompressionAlgorithm::Brotli(_) => Err(InternalError::OtherError("Maximum Brotli compression level is 11 and minimum is 1".into())),
+			CompressionAlgorithm::Brotli(_) => Err(InternalError::OtherError(
+				"Maximum Brotli compression level is 11 and minimum is 1".into(),
+			)),
 		}
 	}
 
@@ -65,8 +71,8 @@ impl<T: Read> Compressor<T> {
 				let mut rdr = lz4::frame::FrameDecoder::new(&mut self.data);
 				rdr.read_to_end(output).map_err(InternalError::IOError)
 			},
-			CompressionAlgorithm::Snappy => {
-				let mut rdr = snap::read::FrameDecoder::new(&mut self.data);
+			CompressionAlgorithm::Zstd(_) => {
+				let mut rdr = structured_zstd::decoding::StreamingDecoder::new(&mut self.data);
 				rdr.read_to_end(output).map_err(InternalError::IOError)
 			},
 			CompressionAlgorithm::Brotli(_) => {
@@ -81,13 +87,12 @@ impl<T: Read> Compressor<T> {
 #[cfg_attr(docsrs, doc(cfg(feature = "compression")))]
 #[derive(Clone, Copy, Debug, Default)]
 pub enum CompressionAlgorithm {
-	/// Uses [snappy](https://crates.io/crates/snap) for a well balanced compression experienced
-	Snappy,
-	/// Uses [LZ4](https://crates.io/crates/lz4_flex) for very fast decompression with average compression ratios
+	/// Use [zstd](https://crates.io/crates/structured_zstd)
+	Zstd(structured_zstd::encoding::CompressionLevel),
+	/// Use [LZ4](https://crates.io/crates/lz4_flex)
 	#[default]
 	LZ4,
-	/// Uses [brotli](https://crates.io/crates/brotli) for higher compression ratios but *much* slower compression speed
-	/// Allows one to specify the quality of the compression, from 1-11. (9 Recommended, 11 for extra compression)
+	/// Use [brotli](https://crates.io/crates/brotli)
 	Brotli(u32),
 }
 
@@ -97,9 +102,9 @@ impl std::fmt::Display for CompressionAlgorithm {
 		f: &mut std::fmt::Formatter<'_>,
 	) -> std::fmt::Result {
 		match self {
-			CompressionAlgorithm::Snappy => write!(f, "Snappy"),
 			CompressionAlgorithm::LZ4 => write!(f, "LZ4"),
-			CompressionAlgorithm::Brotli(_) => write!(f, "Brotli"),
+			CompressionAlgorithm::Zstd(l) => write!(f, "Zstd ({:?})", l),
+			CompressionAlgorithm::Brotli(l) => write!(f, "Brotli ({})", l),
 		}
 	}
 }
@@ -107,7 +112,7 @@ impl std::fmt::Display for CompressionAlgorithm {
 impl From<CompressionAlgorithm> for u32 {
 	fn from(algo: CompressionAlgorithm) -> Self {
 		match algo {
-			CompressionAlgorithm::Snappy => Flags::SNAPPY_COMPRESSED,
+			CompressionAlgorithm::Zstd(_) => Flags::ZSTD_COMPRESSED,
 			CompressionAlgorithm::LZ4 => Flags::LZ4_COMPRESSED,
 			CompressionAlgorithm::Brotli(_) => Flags::BROTLI_COMPRESSED,
 		}

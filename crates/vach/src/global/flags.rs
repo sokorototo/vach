@@ -15,18 +15,18 @@ impl Flags {
 	/// The size in bytes of any flags entry
 	pub const BYTES: usize = 4;
 
-	/// This flag shows that the adjacent entry is compressed
+	/// Flag showing that the adjacent entry is compressed
 	pub const COMPRESSED_FLAG: u32 = 0b_1000_0000_0000_0000_0000_0000_0000_0000;
-	/// This entry was compressed using the [LZ4](https://crates.io/crates/lz4_flex) scheme for very fast decompression with average compression ratios
+	/// Compressed using [LZ4](https://crates.io/crates/lz4_flex)
 	pub const LZ4_COMPRESSED: u32 = 0b_0100_0000_0000_0000_0000_0000_0000_0000;
-	/// This entry was compressed using the [snappy](https://crates.io/crates/snap) scheme for balanced compression properties
-	pub const SNAPPY_COMPRESSED: u32 = 0b_0010_0000_0000_0000_0000_0000_0000_0000;
-	/// This entry was compressed using the [brotli](https://crates.io/crates/brotli) scheme for higher compression ratios but slower compression speed
+	/// Compressed using [zstd](https://crates.io/crates/structured_zstd)
+	pub const ZSTD_COMPRESSED: u32 = 0b_0010_0000_0000_0000_0000_0000_0000_0000;
+	/// Compressed using [brotli](https://crates.io/crates/brotli)
 	pub const BROTLI_COMPRESSED: u32 = 0b_0001_0000_0000_0000_0000_0000_0000_0000;
 
-	/// The flag that denotes that the archive source has signatures
+	/// The data in the leaf is signed
 	pub const SIGNED_FLAG: u32 = 0b_0000_1000_0000_0000_0000_0000_0000_0000;
-	/// The flag that shows data in the leaf in encrypted
+	/// The data in the leaf is encrypted
 	pub const ENCRYPTED_FLAG: u32 = 0b_0000_0010_0000_0000_0000_0000_0000_0000;
 
 	/// Construct a `Flags` struct from a `u32` number

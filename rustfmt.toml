@@ -2,7 +2,7 @@ edition = "2024"
 
 # Whitespace Management
 hard_tabs = true
-max_width = 210
+max_width = 120
 newline_style = "Unix"
 
 # Expressions

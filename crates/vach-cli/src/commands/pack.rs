@@ -71,6 +71,7 @@ impl CommandTrait for Subcommand {
 			exclude,
 			compress_mode,
 			compression_algorithm,
+			compression_level,
 			sign,
 			flags,
 			jobs,
@@ -91,13 +92,19 @@ impl CommandTrait for Subcommand {
 				cli::CompressModeSetting::Never => CompressMode::Never,
 				cli::CompressModeSetting::Auto => CompressMode::Detect,
 			})
-			.unwrap_or_default();
+			.unwrap_or(CompressMode::Detect);
 
 		let compression_algo = compression_algorithm
 			.map(|a| match a {
 				cli::CompressionAlgorithmSetting::LZ4 => CompressionAlgorithm::LZ4,
-				cli::CompressionAlgorithmSetting::Snappy => CompressionAlgorithm::Snappy,
-				cli::CompressionAlgorithmSetting::Brotli => CompressionAlgorithm::Brotli(9),
+				cli::CompressionAlgorithmSetting::Zstd => CompressionAlgorithm::Zstd(
+					compression_level
+						.map(vach::prelude::CompressionLevel::from_level)
+						.unwrap_or(vach::prelude::CompressionLevel::Default),
+				),
+				cli::CompressionAlgorithmSetting::Brotli => {
+					CompressionAlgorithm::Brotli(compression_level.map(|a| a as _).unwrap_or(9))
+				},
 			})
 			.unwrap_or_default();
 
@@ -130,7 +137,11 @@ impl CommandTrait for Subcommand {
 		}
 
 		// combine leaf input-template
-		let template = Leaf::<&'static [u8]>::default().compress(compress_mode).compression_algo(compression_algo).encrypt(encrypt).sign(sign);
+		let template = Leaf::<&'static [u8]>::default()
+			.compress(compress_mode)
+			.compression_algo(compression_algo)
+			.encrypt(encrypt)
+			.sign(sign);
 
 		// 2: Assemble input files
 		let mut leaves = vec![];
@@ -142,7 +153,11 @@ impl CommandTrait for Subcommand {
 				.filter_map(|path| match path.canonicalize() {
 					Ok(path) => Some(path),
 					Err(err) => {
-						eprintln!("Failed to canonicalize: {}. Skipping due to error: {}", path.to_string_lossy(), err);
+						eprintln!(
+							"Failed to canonicalize: {}. Skipping due to error: {}",
+							path.to_string_lossy(),
+							err
+						);
 						None
 					},
 				})
@@ -154,13 +169,21 @@ impl CommandTrait for Subcommand {
 		let path_filter = |path: &PathBuf| match path.canonicalize() {
 			Ok(canonical) => !excludes.iter().any(|p| canonical.starts_with(p)) && canonical.is_file(),
 			Err(err) => {
-				eprintln!("Failed to canonicalize: {}. Skipping due to error: {}", path.to_string_lossy(), err);
+				eprintln!(
+					"Failed to canonicalize: {}. Skipping due to error: {}",
+					path.to_string_lossy(),
+					err
+				);
 				false
 			},
 		};
 
 		if let Some(f) = inputs {
-			let iter = f.into_iter().filter(path_filter).filter_map(FileAutoDropper::new).map(|l| l.template(&template));
+			let iter = f
+				.into_iter()
+				.filter(path_filter)
+				.filter_map(FileAutoDropper::new)
+				.map(|l| l.template(&template));
 
 			leaves.extend(iter);
 		};
@@ -199,7 +222,11 @@ impl CommandTrait for Subcommand {
 		let temporary_file = temp_file.then(|| NamedTempFile::new().unwrap());
 
 		// assemble configuration for builder
-		let config = BuilderConfig { flags, signing_key, num_threads: jobs };
+		let config = BuilderConfig {
+			flags,
+			signing_key,
+			num_threads: jobs,
+		};
 
 		// setup progress bar and callback to update it
 		let progress = ProgressBar::new(leaves.len() as _);
@@ -207,7 +234,9 @@ impl CommandTrait for Subcommand {
 			ProgressStyle::default_bar()
 				.template(super::PROGRESS_BAR_STYLE)?
 				.progress_chars("█░-")
-				.tick_chars("⢀ ⡀ ⠄ ⢂ ⡂ ⠅ ⢃ ⡃ ⠍ ⢋ ⡋ ⠍⠁⢋⠁⡋⠁⠍⠉⠋⠉⠋⠉⠉⠙⠉⠙⠉⠩⠈⢙⠈⡙⢈⠩⡀⢙⠄⡙⢂⠩⡂⢘⠅⡘⢃⠨⡃⢐⠍⡐⢋⠠⡋⢀⠍⡁⢋⠁⡋⠁⠍⠉⠋⠉⠋⠉⠉⠙⠉⠙⠉⠩⠈⢙⠈⡙⠈⠩ ⢙ ⡙ ⠩ ⢘ ⡘ ⠨ ⢐ ⡐ ⠠ ⢀ ⡀"),
+				.tick_chars(
+					"⢀ ⡀ ⠄ ⢂ ⡂ ⠅ ⢃ ⡃ ⠍ ⢋ ⡋ ⠍⠁⢋⠁⡋⠁⠍⠉⠋⠉⠋⠉⠉⠙⠉⠙⠉⠩⠈⢙⠈⡙⢈⠩⡀⢙⠄⡙⢂⠩⡂⢘⠅⡘⢃⠨⡃⢐⠍⡐⢋⠠⡋⢀⠍⡁⢋⠁⡋⠁⠍⠉⠋⠉⠋⠉⠉⠙⠉⠙⠉⠩⠈⢙⠈⡙⠈⠩ ⢙ ⡙ ⠩ ⢘ ⡘ ⠨ ⢐ ⡐ ⠠ ⢀ ⡀",
+				),
 		);
 
 		// increments progress-bar by one for each entry
@@ -226,12 +255,21 @@ impl CommandTrait for Subcommand {
 				t.persist(&output)?;
 			},
 			None => {
-				let mut output_file = std::fs::OpenOptions::new().write(true).create(true).truncate(true).open(&output).unwrap();
+				let mut output_file = std::fs::OpenOptions::new()
+					.write(true)
+					.create(true)
+					.truncate(true)
+					.open(&output)
+					.unwrap();
 				bytes_written = dump(&mut output_file, &mut leaves, Some(config), Some(&mut callback))?;
 			},
 		}
 
-		progress.println(format!("Generated a new archive @ {}; Bytes written: {}", output.display(), bytes_written));
+		progress.println(format!(
+			"Generated a new archive @ {}; Bytes written: {}",
+			output.display(),
+			bytes_written
+		));
 		progress.finish();
 
 		Ok(())

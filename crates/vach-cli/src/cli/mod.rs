@@ -21,7 +21,7 @@ pub enum CompressModeSetting {
 #[derive(Debug, Clone, ValueEnum)]
 pub enum CompressionAlgorithmSetting {
 	LZ4,
-	Snappy,
+	Zstd,
 	Brotli,
 }
 
@@ -127,6 +127,14 @@ pub enum Command {
 		/// Compression algorithm to use for entries
 		#[arg(short = 'a', long = "c-algo", value_name = "ALGO", value_enum)]
 		compression_algorithm: Option<CompressionAlgorithmSetting>,
+		/// If `brotli` or `zstd` is selected as the compression algorithm, this is the quality level to use
+		#[arg(
+			short = 'l',
+			long = "compression-level",
+			value_name = "COMPRESSION_LEVEL",
+			requires = "compression_algorithm"
+		)]
+		compression_level: Option<i32>,
 		/// Path to keypair to use for cryptographic operations
 		#[arg(short, long, value_name = "FILE")]
 		keypair: Option<PathBuf>,
@@ -145,7 +153,7 @@ pub enum Command {
 		/// Number of threads to spawn during packing
 		#[arg(short, long, default_value_t = thread::available_parallelism().unwrap().get(), value_name = "THREADS")]
 		jobs: usize,
-		/// Do not create a temporary file at runtime
+		/// Create a temporary file at runtime, instead of a direct write
 		#[arg(short, long)]
 		temp_file: bool,
 	},

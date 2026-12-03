@@ -102,10 +102,10 @@ v_builder_ctx *new_builder_ctx(const uint8_t (*sk_bytes)[V_SECRET_KEY_LENGTH], u
 void free_builder_ctx(v_builder_ctx *ctx);
 
 // Appends a new `v_builder_leaf` from a buffer
-void add_leaf_from_buffer(v_builder_ctx *ctx, const char *id, const uint8_t *data, uintptr_t len, uint32_t flags, int32_t *error_p);
+void add_leaf_from_buffer(v_builder_ctx *ctx, const char *id, const uint8_t *data, uintptr_t len, uint32_t flags, const int32_t *compression_level, int32_t *error_p);
 
 // Creates a new `v_builder_leaf` from a file
-void add_leaf_from_file(v_builder_ctx *ctx, const char *id, const char *path, uint32_t flags, int32_t *error_p);
+void add_leaf_from_file(v_builder_ctx *ctx, const char *id, const char *path, uint32_t flags, const int32_t *compression_level, int32_t *error_p);
 
 // process context and dump to a preallocated buffer, buffer must at least be big enough to fit data
 uint64_t dump_leaves_to_buffer(v_builder_ctx *ctx, uint8_t *buffer, uintptr_t buf_size, v_builder_callback callback, void *userdata, int32_t *error_p);

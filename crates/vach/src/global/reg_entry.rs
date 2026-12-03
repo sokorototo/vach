@@ -147,6 +147,12 @@ impl fmt::Display for RegistryEntry {
 		&self,
 		f: &mut fmt::Formatter,
 	) -> fmt::Result {
-		write!(f, "[RegistryEntry] location: {}, length: {}, flags: {}", self.location, self.offset, self.flags.bits())
+		write!(
+			f,
+			"[RegistryEntry] location: {}, length: {}, flags: {}",
+			self.location,
+			self.offset,
+			self.flags.bits()
+		)
 	}
 }

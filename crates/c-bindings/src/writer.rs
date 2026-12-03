@@ -15,7 +15,11 @@ pub extern "C" fn new_builder_ctx(
 	let signing_key = unsafe { sk_bytes.as_ref() }.map(SigningKey::from_bytes);
 	let flags = Flags::from_bits(flags);
 
-	let config = BuilderConfig { flags, signing_key, num_threads: 1 };
+	let config = BuilderConfig {
+		flags,
+		signing_key,
+		num_threads: 1,
+	};
 	Box::into_raw(Box::<_builder_ctx_inner>::new((config, Vec::new()))) as _
 }
 
@@ -33,6 +37,7 @@ fn new_leaf(
 	id: *const ffi::c_char,
 	data: super::DataSource,
 	flags: u32,
+	compression_level: Option<i32>,
 ) -> Option<Leaf<super::DataSource>> {
 	// get ID
 	let id = unsafe { std::ffi::CStr::from_ptr(id).to_str() }.ok()?;
@@ -51,10 +56,14 @@ fn new_leaf(
 	// check for compression flags
 	if leaf.flags.contains(Flags::BROTLI_COMPRESSED) {
 		leaf.compress = CompressMode::Detect;
-		leaf.compression_algo = CompressionAlgorithm::Brotli(11);
-	} else if leaf.flags.contains(Flags::SNAPPY_COMPRESSED) {
+		leaf.compression_algo = CompressionAlgorithm::Brotli(compression_level.unwrap_or(11) as _);
+	} else if leaf.flags.contains(Flags::ZSTD_COMPRESSED) {
 		leaf.compress = CompressMode::Detect;
-		leaf.compression_algo = CompressionAlgorithm::Snappy;
+		leaf.compression_algo = CompressionAlgorithm::Zstd(
+			compression_level
+				.map(vach::prelude::CompressionLevel::from_level)
+				.unwrap_or(vach::prelude::CompressionLevel::Default),
+		);
 	} else if leaf.flags.contains(Flags::LZ4_COMPRESSED) {
 		leaf.compress = CompressMode::Detect;
 		leaf.compression_algo = CompressionAlgorithm::LZ4;
@@ -73,13 +82,14 @@ pub extern "C" fn add_leaf_from_buffer(
 	data: *const u8,
 	len: usize,
 	flags: u32,
+	compression_level: *const i32,
 	error_p: *mut i32,
 ) {
 	if data.is_null() {
 		errors::report::<()>(error_p, errors::E_PARAMETER_IS_NULL);
 	} else {
 		let data = super::DataSource::Buffer(io::Cursor::new(unsafe { slice::from_raw_parts(data, len) }));
-		let Some(leaf) = new_leaf(id, data, flags) else {
+		let Some(leaf) = new_leaf(id, data, flags, unsafe { compression_level.as_ref().map(|v| *v) }) else {
 			errors::report::<()>(error_p, errors::E_INVALID_UTF8);
 			return;
 		};
@@ -102,6 +112,7 @@ pub extern "C" fn add_leaf_from_file(
 	id: *const ffi::c_char,
 	path: *const ffi::c_char,
 	flags: u32,
+	compression_level: *const i32,
 	error_p: *mut i32,
 ) {
 	if path.is_null() {
@@ -110,7 +121,9 @@ pub extern "C" fn add_leaf_from_file(
 		let leaf = match unsafe { std::ffi::CStr::from_ptr(path).to_str() } {
 			Ok(path) => {
 				let file = fs::File::open(path).unwrap();
-				new_leaf(id, super::DataSource::File(file), flags)
+				new_leaf(id, super::DataSource::File(file), flags, unsafe {
+					compression_level.as_ref().map(|v| *v)
+				})
 			},
 			Err(_) => {
 				errors::report::<()>(error_p, errors::E_INVALID_UTF8);
@@ -135,7 +148,16 @@ pub extern "C" fn add_leaf_from_file(
 }
 
 /// callback for each newly created leaf node, use `userdata` to pass extra data
-pub type v_builder_callback = Option<extern "C" fn(userdata: *mut ffi::c_void, id: *const ffi::c_char, id_len: usize, bytes: *const ffi::c_char, len: usize, location: u64)>;
+pub type v_builder_callback = Option<
+	extern "C" fn(
+		userdata: *mut ffi::c_void,
+		id: *const ffi::c_char,
+		id_len: usize,
+		bytes: *const ffi::c_char,
+		len: usize,
+		location: u64,
+	),
+>;
 
 /// process context and dump to a preallocated buffer, buffer must at least be big enough to fit data
 #[no_mangle]
@@ -159,7 +181,14 @@ pub extern "C" fn dump_leaves_to_buffer(
 		let id = entry.id.as_ref();
 
 		if let Some(cb) = callback {
-			cb(userdata, id.as_ptr() as _, id.len(), data.as_ptr() as _, data.len(), entry.location)
+			cb(
+				userdata,
+				id.as_ptr() as _,
+				id.len(),
+				data.as_ptr() as _,
+				data.len(),
+				entry.location,
+			)
 		}
 	};
 
@@ -193,7 +222,14 @@ pub extern "C" fn dump_leaves_to_file(
 		let id = entry.id.as_ref();
 
 		if let Some(cb) = callback {
-			cb(userdata, id.as_ptr() as _, id.len(), data.as_ptr() as _, data.len(), entry.location)
+			cb(
+				userdata,
+				id.as_ptr() as _,
+				id.len(),
+				data.as_ptr() as _,
+				data.len(),
+				entry.location,
+			)
 		}
 	};
 

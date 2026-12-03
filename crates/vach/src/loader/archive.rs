@@ -91,7 +91,11 @@ impl<T> Archive<T> {
 			match self.decryptor.as_ref() {
 				Some(dc) => match entry.nonce.as_ref() {
 					Some(n) => decrypted = Some(dc.decrypt(&raw, n)?),
-					None => return Err(InternalError::OtherError(format!("Entry {} is flagged as encrypted but doesn't contain a nonce", entry.id).into())),
+					None => {
+						return Err(InternalError::OtherError(
+							format!("Entry {} is flagged as encrypted but doesn't contain a nonce", entry.id).into(),
+						));
+					},
 				},
 				None => return Err(InternalError::NoKeypairError),
 			}
@@ -121,10 +125,17 @@ impl<T> Archive<T> {
 					Compressor::new(source.as_slice()).decompress(CompressionAlgorithm::LZ4, &mut target)?
 				} else if entry.flags.contains(Flags::BROTLI_COMPRESSED) {
 					Compressor::new(source.as_slice()).decompress(CompressionAlgorithm::Brotli(0), &mut target)?
-				} else if entry.flags.contains(Flags::SNAPPY_COMPRESSED) {
-					Compressor::new(source.as_slice()).decompress(CompressionAlgorithm::Snappy, &mut target)?
+				} else if entry.flags.contains(Flags::ZSTD_COMPRESSED) {
+					Compressor::new(source.as_slice())
+						.decompress(CompressionAlgorithm::Zstd(CompressionLevel::Default), &mut target)?
 				} else {
-					return InternalResult::Err(InternalError::OtherError(format!("Unable to determine the compression algorithm used for entry: {}", entry).into()));
+					return InternalResult::Err(InternalError::OtherError(
+						format!(
+							"Unable to determine the compression algorithm used for entry: {}",
+							entry
+						)
+						.into(),
+					));
 				};
 
 				Ok((target, verified))

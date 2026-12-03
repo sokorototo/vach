@@ -14,7 +14,9 @@ pub use super::global::compressor::Compressor;
 #[inline(always)]
 pub fn gen_keypair() -> Option<crypto::SigningKey> {
 	let mut bytes = [0u8; 32];
-	getrandom::fill(&mut bytes).map(|_| crypto::SigningKey::from_bytes(&bytes)).ok()
+	getrandom::fill(&mut bytes)
+		.map(|_| crypto::SigningKey::from_bytes(&bytes))
+		.ok()
 }
 
 /// Use this to read and parse a `Keypair` from a read stream

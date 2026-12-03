@@ -106,7 +106,9 @@ fn registry_entry_roundtrip() {
 	let entries = [
 		RegistryEntry {
 			id: "brotato".into(),
-			flags: Flags { bits: Flags::COMPRESSED_FLAG },
+			flags: Flags {
+				bits: Flags::COMPRESSED_FLAG,
+			},
 			location: 12,
 			offset: 360,
 			signature: None,
@@ -124,7 +126,9 @@ fn registry_entry_roundtrip() {
 		},
 		RegistryEntry {
 			id: "tomato".into(),
-			flags: Flags { bits: Flags::SIGNED_FLAG },
+			flags: Flags {
+				bits: Flags::SIGNED_FLAG,
+			},
 			location: 1200,
 			offset: 36000,
 			signature: Some([12u8; crate::SIGNATURE_LENGTH].into()),
@@ -145,14 +149,18 @@ fn registry_entry_roundtrip() {
 #[cfg(all(feature = "compression", feature = "builder"))]
 fn builder_no_signature() {
 	let mut poem_flags = Flags::default();
-	poem_flags.set(CUSTOM_FLAG_1 | CUSTOM_FLAG_2 | CUSTOM_FLAG_3 | CUSTOM_FLAG_4, true).unwrap();
+	poem_flags
+		.set(CUSTOM_FLAG_1 | CUSTOM_FLAG_2 | CUSTOM_FLAG_3 | CUSTOM_FLAG_4, true)
+		.unwrap();
 
 	let mut leaves = [
 		Leaf::new(File::open("test_data/song.txt").unwrap(), "song").compress(CompressMode::Never),
 		Leaf::new(File::open("test_data/lorem.txt").unwrap(), "lorem"),
 		Leaf::new(File::open("test_data/bee.script").unwrap(), "script"),
 		Leaf::new(File::open("test_data/quicksort.wasm").unwrap(), "wasm"),
-		Leaf::new(File::open("test_data/poem.txt").unwrap(), "poem").compress(CompressMode::Always).flags(poem_flags),
+		Leaf::new(File::open("test_data/poem.txt").unwrap(), "poem")
+			.compress(CompressMode::Always)
+			.flags(poem_flags),
 	];
 
 	let mut target = File::create(SIMPLE_TARGET).unwrap();
@@ -218,7 +226,10 @@ fn fetch_with_signature() -> InternalResult {
 	let target = File::open(SIGNED_TARGET)?;
 	let mut archive = Archive::with_key(target, &vk)?;
 
-	assert!(archive.flags().contains(CUSTOM_FLAG_4), "Flags did not complete roundtrip");
+	assert!(
+		archive.flags().contains(CUSTOM_FLAG_4),
+		"Flags did not complete roundtrip"
+	);
 
 	let resource = archive.fetch_mut("bytez")?;
 	assert_eq!(resource.data.len(), 12);
@@ -241,7 +252,9 @@ fn decryptor_test() -> InternalResult {
 	use crate::crypto_utils::gen_keypair;
 
 	let Some(vk) = gen_keypair() else {
-		return Err(InternalError::OtherError("Unable to acquire generate keypair from OS".into()));
+		return Err(InternalError::OtherError(
+			"Unable to acquire generate keypair from OS".into(),
+		));
 	};
 
 	let crypt = Encryptor::new(&vk.verifying_key());
@@ -332,7 +345,9 @@ fn consolidated_test() -> InternalResult {
 
 	// Builder definition
 	let Some(keypair) = gen_keypair() else {
-		return Err(InternalError::OtherError("Unable to acquire sufficient RNG from OS".into()));
+		return Err(InternalError::OtherError(
+			"Unable to acquire sufficient RNG from OS".into(),
+		));
 	};
 	let keypair_bytes = keypair.to_keypair_bytes();
 
@@ -406,9 +421,15 @@ fn test_compressors() -> InternalResult {
 	dump(
 		&mut target,
 		&mut [
-			Leaf::new(input.as_slice(), "LZ4").compression_algo(CompressionAlgorithm::LZ4).compress(CompressMode::Always),
-			Leaf::new(input.as_slice(), "BROTLI").compression_algo(CompressionAlgorithm::Brotli(9)).compress(CompressMode::Always),
-			Leaf::new(input.as_slice(), "SNAPPY").compression_algo(CompressionAlgorithm::Snappy).compress(CompressMode::Always),
+			Leaf::new(input.as_slice(), "LZ4")
+				.compression_algo(CompressionAlgorithm::LZ4)
+				.compress(CompressMode::Always),
+			Leaf::new(input.as_slice(), "BROTLI")
+				.compression_algo(CompressionAlgorithm::Brotli(9))
+				.compress(CompressMode::Always),
+			Leaf::new(input.as_slice(), "ZSTD")
+				.compression_algo(CompressionAlgorithm::Zstd(CompressionLevel::Default))
+				.compress(CompressMode::Always),
 		],
 		None,
 		None,
@@ -419,7 +440,7 @@ fn test_compressors() -> InternalResult {
 
 	let d1 = archive.fetch_mut("LZ4")?;
 	let d2 = archive.fetch_mut("BROTLI")?;
-	let d3 = archive.fetch_mut("SNAPPY")?;
+	let d3 = archive.fetch_mut("ZSTD")?;
 
 	// Identity tests
 	assert_eq!(d1.data.len(), INPUT_LEN);
@@ -433,12 +454,12 @@ fn test_compressors() -> InternalResult {
 	// Compression tests
 	assert!(archive.fetch_entry("LZ4").unwrap().offset < INPUT_LEN as u64);
 	assert!(archive.fetch_entry("BROTLI").unwrap().offset < INPUT_LEN as u64);
-	assert!(archive.fetch_entry("SNAPPY").unwrap().offset < INPUT_LEN as u64);
+	assert!(archive.fetch_entry("ZSTD").unwrap().offset < INPUT_LEN as u64);
 
 	// A simple test to show that these are somehow not the same data
-	assert!(archive.fetch_entry("SNAPPY").unwrap().offset != archive.fetch_entry("LZ4").unwrap().offset);
+	assert!(archive.fetch_entry("ZSTD").unwrap().offset != archive.fetch_entry("LZ4").unwrap().offset);
 	assert!(archive.fetch_entry("BROTLI").unwrap().offset != archive.fetch_entry("LZ4").unwrap().offset);
-	assert!(archive.fetch_entry("SNAPPY").unwrap().offset != archive.fetch_entry("BROTLI").unwrap().offset);
+	assert!(archive.fetch_entry("ZSTD").unwrap().offset != archive.fetch_entry("BROTLI").unwrap().offset);
 
 	Ok(())
 }
@@ -466,7 +487,11 @@ fn test_batch_fetching() -> InternalResult {
 	dump(&mut target, leaves.as_mut_slice(), Some(config), None)?;
 
 	let archive = Archive::new(target)?;
-	let mut resources: HashMap<_, _> = ids.as_slice().par_iter().map(|id| (id.as_str(), archive.fetch(id))).collect();
+	let mut resources: HashMap<_, _> = ids
+		.as_slice()
+		.par_iter()
+		.map(|id| (id.as_str(), archive.fetch(id)))
+		.collect();
 
 	// Tests and checks
 	assert!(!resources.contains_key("NON_EXISTENT"));

@@ -226,7 +226,7 @@ impl CommandTrait for Subcommand {
 				t.persist(&output)?;
 			},
 			None => {
-				let mut output_file = std::fs::OpenOptions::new().create(true).truncate(true).open(&output).unwrap();
+				let mut output_file = std::fs::OpenOptions::new().write(true).create(true).truncate(true).open(&output).unwrap();
 				bytes_written = dump(&mut output_file, &mut leaves, Some(config), Some(&mut callback))?;
 			},
 		}

@@ -145,5 +145,8 @@ pub enum Command {
 		/// Number of threads to spawn during packing
 		#[arg(short, long, default_value_t = thread::available_parallelism().unwrap().get(), value_name = "THREADS")]
 		jobs: usize,
+		/// Do not create a temporary file at runtime
+		#[arg(short, long)]
+		temp_file: bool,
 	},
 }

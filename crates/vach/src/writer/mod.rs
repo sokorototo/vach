@@ -18,7 +18,7 @@ use crate::{crypto::Encryptor, global::flags::Flags};
 #[cfg(not(feature = "crypto"))]
 type Encryptor = ();
 
-/// Counts bytes written to the target
+/// Counts bytes written to the target.
 struct WriteCounter<W: Send> {
 	bytes: u64,
 	inner: W,

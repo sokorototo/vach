@@ -22,6 +22,7 @@ impl<T: Read> Compressor<T> {
 	pub fn new(data: T) -> Compressor<T> {
 		Compressor { data }
 	}
+
 	/// Pass in a compression algorithm to use, sit back and let the compressor do it's job
 	pub fn compress(
 		&mut self,

@@ -26,7 +26,6 @@ export default class Bot {
 
 		try {
 			this.#client = new Snoowrap(this.#snoowrapConfig);
-
 			this.#spinner.succeed('Successfully started bot')
 		} catch (error) {
 			this.#spinner.fail(`[BOT_ERROR] Unable to start bot: ${error.message}`);

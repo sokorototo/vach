@@ -23,7 +23,7 @@ vach = { path = "../../crates/vach", features = ["all"] }
 clap = { version = "4", features = ["derive"] }
 indicatif = "0.18"
 anyhow = "1"
-tabled = "0.20"
+tabled = "0.22.0"
 walkdir = "2"
 tempfile = "3"
 memmap2 = "0.9.5"

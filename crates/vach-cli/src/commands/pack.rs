@@ -77,6 +77,7 @@ impl CommandTrait for Subcommand {
 			encrypt,
 			keypair,
 			private_key,
+			temp_file,
 		} = args.command
 		else {
 			anyhow::bail!("Wrong implementation invoked for subcommand")
@@ -195,7 +196,7 @@ impl CommandTrait for Subcommand {
 		// 3: Final Assembly
 
 		// create temporary file
-		let mut temporary_file = NamedTempFile::new().unwrap();
+		let mut temporary_file = temp_file.then(|| NamedTempFile::new().unwrap());
 
 		// assemble configuration for builder
 		let config = BuilderConfig { flags, signing_key, num_threads: jobs };
@@ -217,8 +218,18 @@ impl CommandTrait for Subcommand {
 		};
 
 		// 4: Write
-		let bytes_written = dump(&mut temporary_file, &mut leaves, Some(config), Some(&mut callback))?;
-		temporary_file.persist(&output)?;
+		let bytes_written;
+
+		match temporary_file {
+			Some(mut t) => {
+				bytes_written = dump(&mut t, &mut leaves, Some(config), Some(&mut callback))?;
+				t.persist(&output)?;
+			},
+			None => {
+				let mut output_file = std::fs::OpenOptions::new().create(true).truncate(true).open(&output).unwrap();
+				bytes_written = dump(&mut output_file, &mut leaves, Some(config), Some(&mut callback))?;
+			},
+		}
 
 		progress.println(format!("Generated a new archive @ {}; Bytes written: {}", output.display(), bytes_written));
 		progress.finish();

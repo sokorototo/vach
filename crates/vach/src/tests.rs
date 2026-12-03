@@ -159,7 +159,7 @@ fn builder_no_signature() {
 	let mut count = 0usize;
 	let written = dump(&mut target, &mut leaves, None, Some(&mut |_, _| count += 1)).unwrap();
 
-	assert_eq!(count, leaves.len(),);
+	assert_eq!(count, leaves.len());
 	assert_eq!(target.metadata().unwrap().len(), written);
 }
 

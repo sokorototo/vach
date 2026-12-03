@@ -86,13 +86,11 @@ impl CommandTrait for Subcommand {
 
 		let flags = flags.map(Flags::from_bits).unwrap_or_default();
 
-		let compress_mode = compress_mode
-			.map(|c| match c {
-				cli::CompressModeSetting::Always => CompressMode::Always,
-				cli::CompressModeSetting::Never => CompressMode::Never,
-				cli::CompressModeSetting::Auto => CompressMode::Detect,
-			})
-			.unwrap_or(CompressMode::Detect);
+		let compress_mode = match compress_mode {
+			cli::CompressModeSetting::Always => CompressMode::Always,
+			cli::CompressModeSetting::Never => CompressMode::Never,
+			cli::CompressModeSetting::Auto => CompressMode::Detect,
+		};
 
 		let compression_algo = compression_algorithm
 			.map(|a| match a {

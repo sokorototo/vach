@@ -122,10 +122,10 @@ pub enum Command {
 		#[arg(short = 'x', long, value_name = "PATHS", num_args=1..)]
 		exclude: Option<Vec<PathBuf>>,
 		/// Compression Mode for entries, `Auto` picks the better on a per-entry basis
-		#[arg(short, long = "c-mode", value_name = "MODE", value_enum)]
-		compress_mode: Option<CompressModeSetting>,
+		#[arg(short, long = "compression-mode", default_value_t = CompressModeSetting::Auto, value_name = "MODE", value_enum)]
+		compress_mode: CompressModeSetting,
 		/// Compression algorithm to use for entries
-		#[arg(short = 'a', long = "c-algo", value_name = "ALGO", value_enum)]
+		#[arg(short = 'a', long = "compression-algorithm", value_name = "ALGO", value_enum)]
 		compression_algorithm: Option<CompressionAlgorithmSetting>,
 		/// If `brotli` or `zstd` is selected as the compression algorithm, this is the quality level to use
 		#[arg(

@@ -1,4 +1,3 @@
-// This is meant to mirror as closely as possible, how users should use the crate
 #![cfg(test)]
 
 use crate::prelude::*;

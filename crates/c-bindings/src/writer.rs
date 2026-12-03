@@ -147,7 +147,7 @@ pub extern "C" fn add_leaf_from_file(
 	}
 }
 
-/// callback for each newly created leaf node, use `userdata` to pass extra data
+/// Callback for each newly created leaf node, use `userdata` to pass extra data
 pub type v_builder_callback = Option<
 	extern "C" fn(
 		userdata: *mut ffi::c_void,
@@ -159,7 +159,7 @@ pub type v_builder_callback = Option<
 	),
 >;
 
-/// process context and dump to a preallocated buffer, buffer must at least be big enough to fit data
+/// Process context and dump to a pre-allocated buffer, buffer must at least be big enough to fit data
 #[no_mangle]
 pub extern "C" fn dump_leaves_to_buffer(
 	ctx: *mut v_builder_ctx,
@@ -199,7 +199,7 @@ pub extern "C" fn dump_leaves_to_buffer(
 	}
 }
 
-/// process context and write to a file on disk
+/// Process context and write to a file on disk
 #[no_mangle]
 pub extern "C" fn dump_leaves_to_file(
 	ctx: *mut v_builder_ctx,

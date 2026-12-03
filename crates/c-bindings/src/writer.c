@@ -31,7 +31,7 @@ int main(int argc, char **argv) {
     snprintf(id_buf, 256 * sizeof(char), "ID[%d]=%s", i, path);
 
     error_p = 0;
-    add_leaf_from_file(ctx, id_buf, path, 0, &error_p);
+    add_leaf_from_file(ctx, id_buf, path, 0, NULL, &error_p);
 
     if (error_p != 0) {
       printf("Unable to process Leaf: %s, Error = %d\n", id_buf, error_p);

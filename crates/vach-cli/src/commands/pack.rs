@@ -196,7 +196,7 @@ impl CommandTrait for Subcommand {
 		// 3: Final Assembly
 
 		// create temporary file
-		let mut temporary_file = temp_file.then(|| NamedTempFile::new().unwrap());
+		let temporary_file = temp_file.then(|| NamedTempFile::new().unwrap());
 
 		// assemble configuration for builder
 		let config = BuilderConfig { flags, signing_key, num_threads: jobs };
